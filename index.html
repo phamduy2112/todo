@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo + Note App</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6fb;
+      color: #1f2937;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: white;
+      padding: 24px;
+      border-radius: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    .header p {
+      margin: 0;
+      opacity: 0.9;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 18px;
+      box-shadow: 0 8px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 22px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      outline: none;
+      background: #f9fafb;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: #2563eb;
+      background: white;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .btn-danger:hover {
+      background: #fecaca;
+    }
+
+    .btn-light {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .btn-light:hover {
+      background: #d1d5db;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .todo-item,
+    .note-item {
+      padding: 14px;
+      border-radius: 14px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+    }
+
+    .todo-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 15px;
+    }
+
+    .todo-text.done {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .note-title {
+      font-weight: bold;
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .note-content {
+      color: #4b5563;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .empty {
+      text-align: center;
+      color: #9ca3af;
+      padding: 20px;
+      background: #f9fafb;
+      border-radius: 14px;
+      border: 1px dashed #d1d5db;
+    }
+
+    .top-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      gap: 10px;
+    }
+
+    .search {
+      max-width: 260px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .input-group {
+        flex-direction: column;
+      }
+
+      .top-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .search {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Todo + Note</h1>
+      <p>Quản lý việc cần làm và ghi chú. Dữ liệu tự lưu trên trình duyệt.</p>
+    </div>
+
+    <div class="grid">
+      <!-- TODO -->
+      <div class="card">
+        <div class="top-actions">
+          <h2>Todo List</h2>
+          <input
+            class="search"
+            id="todoSearch"
+            type="text"
+            placeholder="Tìm todo..."
+            oninput="renderTodos()"
+          />
+        </div>
+
+        <div class="input-group">
+          <input id="todoInput" type="text" placeholder="Nhập việc cần làm..." />
+          <button class="btn-primary" onclick="addTodo()">Thêm</button>
+        </div>
+
+        <div class="actions">
+          <button class="btn-light" onclick="setTodoFilter('all')">Tất cả</button>
+          <button class="btn-light" onclick="setTodoFilter('active')">Chưa xong</button>
+          <button class="btn-light" onclick="setTodoFilter('done')">Đã xong</button>
+          <button class="btn-danger" onclick="clearDoneTodos()">Xóa đã xong</button>
+        </div>
+
+        <br />
+
+        <div id="todoList" class="list"></div>
+      </div>
+
+      <!-- NOTE -->
+      <div class="card">
+        <div class="top-actions">
+          <h2>Notes</h2>
+          <input
+            class="search"
+            id="noteSearch"
+            type="text"
+            placeholder="Tìm note..."
+            oninput="renderNotes()"
+          />
+        </div>
+
+        <input id="noteTitle" type="text" placeholder="Tiêu đề ghi chú..." />
+        <br /><br />
+        <textarea id="noteContent" placeholder="Nội dung ghi chú..."></textarea>
+        <br /><br />
+
+        <button class="btn-primary" onclick="saveNote()" id="noteSaveBtn">
+          Lưu ghi chú
+        </button>
+        <button class="btn-light" onclick="resetNoteForm()">
+          Làm mới
+        </button>
+
+        <br /><br />
+
+        <div id="noteList" class="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let todos = JSON.parse(localStorage.getItem("todos")) || [];
+    let notes = JSON.parse(localStorage.getItem("notes")) || [];
+    let todoFilter = "all";
+    let editingNoteId = null;
+
+    function saveCache() {
+      localStorage.setItem("todos", JSON.stringify(todos));
+      localStorage.setItem("notes", JSON.stringify(notes));
+    }
+
+    // TODO FUNCTIONS
+    function addTodo() {
+      const input = document.getElementById("todoInput");
+      const text = input.value.trim();
+
+      if (!text) {
+        alert("Vui lòng nhập việc cần làm.");
+        return;
+      }
+
+      todos.unshift({
+        id: Date.now(),
+        text: text,
+        done: false,
+        createdAt: new Date().toLocaleString("vi-VN")
+      });
+
+      input.value = "";
+      saveCache();
+      renderTodos();
+    }
+
+    function toggleTodo(id) {
+      todos = todos.map(todo =>
+        todo.id === id ? { ...todo, done: !todo.done } : todo
+      );
+
+      saveCache();
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      if (!confirm("Bạn có chắc muốn xóa todo này?")) return;
+
+      todos = todos.filter(todo => todo.id !== id);
+      saveCache();
+      renderTodos();
+    }
+
+    function editTodo(id) {
+      const todo = todos.find(item => item.id === id);
+      const newText = prompt("Sửa todo:", todo.text);
+
+      if (newText === null) return;
+      if (!newText.trim()) {
+        alert("Nội dung không được để trống.");
+        return;
+      }
+
+      todos = todos.map(item =>
+        item.id === id ? { ...item, text: newText.trim() } : item
+      );
+
+      saveCache();
+      renderTodos();
+    }
+
+    function setTodoFilter(filter) {
+      todoFilter = filter;
+      renderTodos();
+    }
+
+    function clearDoneTodos() {
+      if (!confirm("Xóa tất cả todo đã hoàn thành?")) return;
+
+      todos = todos.filter(todo => !todo.done);
+      saveCache();
+      renderTodos();
+    }
+
+    function renderTodos() {
+      const list = document.getElementById("todoList");
+      const keyword = document.getElementById("todoSearch").value.toLowerCase();
+
+      let filtered = todos.filter(todo =>
+        todo.text.toLowerCase().includes(keyword)
+      );
+
+      if (todoFilter === "active") {
+        filtered = filtered.filter(todo => !todo.done);
+      }
+
+      if (todoFilter === "done") {
+        filtered = filtered.filter(todo => todo.done);
+      }
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty">Chưa có todo nào.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map(todo => `
+          <div class="todo-item">
+            <div class="todo-row">
+              <input 
+                type="checkbox" 
+                ${todo.done ? "checked" : ""}
+                onchange="toggleTodo(${todo.id})"
+                style="width:18px;height:18px;"
+              />
+              <div class="todo-text ${todo.done ? "done" : ""}">
+                ${escapeHTML(todo.text)}
+              </div>
+            </div>
+
+            <small>Ngày tạo: ${todo.createdAt}</small>
+
+            <div class="actions">
+              <button class="btn-light" onclick="editTodo(${todo.id})">Sửa</button>
+              <button class="btn-danger" onclick="deleteTodo(${todo.id})">Xóa</button>
+            </div>
+          </div>
+        `)
+        .join("");
+    }
+
+    // NOTE FUNCTIONS
+    function saveNote() {
+      const titleInput = document.getElementById("noteTitle");
+      const contentInput = document.getElementById("noteContent");
+
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+
+      if (!title || !content) {
+        alert("Vui lòng nhập đủ tiêu đề và nội dung ghi chú.");
+        return;
+      }
+
+      if (editingNoteId) {
+        notes = notes.map(note =>
+          note.id === editingNoteId
+            ? {
+                ...note,
+                title,
+                content,
+                updatedAt: new Date().toLocaleString("vi-VN")
+              }
+            : note
+        );
+      } else {
+        notes.unshift({
+          id: Date.now(),
+          title,
+          content,
+          createdAt: new Date().toLocaleString("vi-VN"),
+          updatedAt: null
+        });
+      }
+
+      resetNoteForm();
+      saveCache();
+      renderNotes();
+    }
+
+    function editNote(id) {
+      const note = notes.find(item => item.id === id);
+
+      document.getElementById("noteTitle").value = note.title;
+      document.getElementById("noteContent").value = note.content;
+      document.getElementById("noteSaveBtn").innerText = "Cập nhật ghi chú";
+
+      editingNoteId = id;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteNote(id) {
+      if (!confirm("Bạn có chắc muốn xóa ghi chú này?")) return;
+
+      notes = notes.filter(note => note.id !== id);
+      saveCache();
+      renderNotes();
+    }
+
+    function resetNoteForm() {
+      document.getElementById("noteTitle").value = "";
+      document.getElementById("noteContent").value = "";
+      document.getElementById("noteSaveBtn").innerText = "Lưu ghi chú";
+      editingNoteId = null;
+    }
+
+    function renderNotes() {
+      const list = document.getElementById("noteList");
+      const keyword = document.getElementById("noteSearch").value.toLowerCase();
+
+      const filtered = notes.filter(note =>
+        note.title.toLowerCase().includes(keyword) ||
+        note.content.toLowerCase().includes(keyword)
+      );
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty">Chưa có ghi chú nào.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map(note => `
+          <div class="note-item">
+            <div class="note-title">${escapeHTML(note.title)}</div>
+            <div class="note-content">${escapeHTML(note.content)}</div>
+
+            <br />
+
+            <small>
+              Tạo: ${note.createdAt}
+              ${note.updatedAt ? ` | Cập nhật: ${note.updatedAt}` : ""}
+            </small>
+
+            <div class="actions">
+              <button class="btn-light" onclick="editNote(${note.id})">Sửa</button>
+              <button class="btn-danger" onclick="deleteNote(${note.id})">Xóa</button>
+            </div>
+          </div>
+        `)
+        .join("");
+    }
+
+    function escapeHTML(text) {
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    document.getElementById("todoInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") addTodo();
+    });
+
+    renderTodos();
+    renderNotes();
+  </script>
+</body>
+</html>
